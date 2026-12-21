@@ -1,0 +1,65 @@
+# Temporal 101 (Python): server + course runner, no local installs.
+#
+#   docker compose up -d --build     # start (first run builds the Python image)
+#   docker compose ps                # temporal should say "healthy"
+#   docker compose stop              # stop, keeping your workflow history
+#
+# Design notes:
+# - The course code connects to "localhost:7233" (hard-coded). The `course`
+#   container therefore shares the server's network namespace
+#   (network_mode: service:temporal), so that address works unmodified and
+#   upstream files stay untouched.
+# - Ports are published on 127.0.0.1 only. Override a clashing port with
+#   TEMPORAL_PORT / TEMPORAL_UI_PORT / SERVICE_PORT in your shell or a .env file.
+name: temporal-101
+
+services:
+  temporal:
+    image: temporalio/temporal:latest@sha256:6a61f3ebaed5f315cec908d140fc2837d2f81ff8bacd006cbbcb9ad7285ed1fa
+    init: true
+    # The image runs as a non-root user; a fresh named volume is root-owned, so
+    # without this the server dies with "unable to open database file".
+    user: root
+    restart: unless-stopped
+    cpus: 2
+    mem_limit: 2g
+    command:
+      - server
+      - start-dev
+      - --ip
+      - 0.0.0.0
+      - --ui-port
+      - "8233"
+      - --db-filename
+      - /data/dev.db
+    ports:
+      - "127.0.0.1:${TEMPORAL_PORT:-7233}:7233"      # gRPC (workers, CLI)
+      - "127.0.0.1:${TEMPORAL_UI_PORT:-8233}:8233"   # Web UI
+      - "127.0.0.1:${SERVICE_PORT:-9999}:9999"       # Exercise 3 greeting microservice
+    volumes:
+      - temporal-data:/data
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 5s
+
+  course:
+    build: .
+    init: true
+    network_mode: "service:temporal"
+    depends_on:
+      temporal:
+        condition: service_healthy
+    working_dir: /app
+    volumes:
+      # ":z" relabels the repo for SELinux hosts (Fedora/RHEL); without it every
+      # file in /app is "Permission denied" inside the container. It is a no-op
+      # on macOS/Windows/Ubuntu.
+      - .:/app:z
+    # Idle dev shell: run exercises with `docker compose exec course ...`.
+    command: ["sleep", "infinity"]
+
+volumes:
+  temporal-data:
