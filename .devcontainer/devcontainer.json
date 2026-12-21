@@ -3,12 +3,18 @@
     "customizations": {
         "codespaces": {
             "openFiles": [
-                "README.md"
+                "QUICKSTART.md"
             ]
         }
     },
     "forwardPorts": [8080, 7233, 9999],
-    "postCreateCommand": "python3 -m venv .env && bash -c 'source .env/bin/activate && python3 -m pip install -r requirements.txt' && echo 'source /workspaces/edu-101-python-code/.env/bin/activate' >> ~/.bashrc && temporal server start-dev --ui-port 8080",
+    "portsAttributes": {
+        "8080": { "label": "Temporal Web UI", "onAutoForward": "notify" },
+        "7233": { "label": "Temporal gRPC", "onAutoForward": "silent" },
+        "9999": { "label": "Greeting microservice (Exercise 3)", "onAutoForward": "silent" }
+    },
+    "postCreateCommand": "python3 -m venv .env && .env/bin/python -m pip install -r requirements.txt && echo 'source ${containerWorkspaceFolder}/.env/bin/activate' >> ~/.bashrc",
+    "postStartCommand": "bash .devcontainer/start-temporal.sh",
     "remoteEnv": {
         "PROMPT_DIRTRIM": "2"
     }

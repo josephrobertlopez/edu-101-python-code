@@ -1,3 +1,5 @@
+> **Setting up?** Start with [QUICKSTART.md](QUICKSTART.md): `docker compose up` gives a working Temporal server and Python environment with nothing to install.
+
 # Code Repository for Temporal 101 (Python)
 This repository provides code used for exercises and demonstrations
 included in the Python version of the 
